@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "realorrender"
+version = "0.1.0"
+description = "Check before you post: local AI-likelihood signals and Content Credentials (C2PA) for images, text, PDFs, DOCX and video."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "Engage Hubtique" }]
+keywords = ["ai-detector", "ai-content", "c2pa", "content-credentials", "deepfake", "ai-image-detector", "ai-text-detector"]
+dependencies = [
+  "pillow>=10",
+  "c2pa-python>=0.10",
+  "pdfminer.six>=20221105",
+  "python-docx>=1.0",
+]
+
+[project.optional-dependencies]
+models = ["torch>=2.1", "transformers>=4.40", "numpy"]
+web = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
+all = ["realorrender[models,web]"]
+dev = ["pytest", "httpx", "realorrender[all]"]
+
+[project.scripts]
+realorrender = "realorrender.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ranchork123-bot/realorrender"
+Issues = "https://github.com/ranchork123-bot/realorrender/issues"
+
+[tool.setuptools.packages.find]
+include = ["realorrender*"]
+
+[tool.setuptools.package-data]
+realorrender = ["web/*", "web/icons/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

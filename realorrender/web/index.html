@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RealOrRender - Check before you post</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f1115">
+<link rel="icon" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+</head><body><main>
+<h1>RealOrRender</h1>
+<p class="tag">Check before you post. Signals, not proof.</p>
+<div class="card">
+  <div id="drop" class="drop">Tap or drop an image, PDF, DOCX, text file or video</div>
+  <input id="file" type="file" hidden accept="image/*,video/*,.pdf,.docx,.txt,.md">
+  <p class="mut" style="text-align:center;margin:8px 0">or paste text (50+ words)</p>
+  <textarea id="text" placeholder="Paste text here"></textarea>
+  <label class="chk"><input id="c2pa" type="checkbox"> Content Credentials (C2PA) only, no models, instant</label>
+  <button id="go">Check</button>
+  <p class="mut" id="fname"></p>
+</div>
+<div id="out"></div>
+<div class="card"><b>What each type can and cannot tell you</b>
+<table>
+<tr><td>Image</td><td>Finds some AI-image patterns. Misses many images from newer generators and can flag real photos. Also reads Content Credentials.</td></tr>
+<tr><td>Text</td><td>Small classifier. Can miss newer models, and is unreliable on short or edited text and non-native English. Needs 50+ words.</td></tr>
+<tr><td>PDF / DOCX</td><td>Text only, then the text check. Scans and embedded images are not checked.</td></tr>
+<tr><td>Video</td><td>Experimental. A few frames through the image check. No motion or audio analysis.</td></tr>
+</table></div>
+<footer>Privacy: this app runs on your own machine. Files are checked in a temporary file that is deleted right after, and nothing is stored or sent to us.<br>
+Not benchmarked yet: no accuracy figure is claimed. A score alone must not be used to accuse anyone, and does not tell you whether any platform will label a post.<br>
+Models: fakespot-ai/roberta-base-ai-text-detection-v1 (Apache-2.0), umm-maybe/AI-image-detector (CC-BY-4.0). Last checked: 2026-12-04.<br>
+<a href="https://github.com/ranchork123-bot/realorrender">Source and contributors</a> - built by Engage Hubtique</footer>
+</main><script src="/app.js"></script></body></html>

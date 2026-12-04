@@ -1,0 +1,4 @@
+- [ ] Tests added or updated, `pytest` passes
+- [ ] No accuracy claim without a named dataset and date
+- [ ] User-facing wording follows the ground rules in CONTRIBUTING.md
+- [ ] Added myself to CONTRIBUTORS.md
