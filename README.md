@@ -73,6 +73,17 @@ Image model: [CommunityForensics-DeepfakeDet-ViT](https://huggingface.co/buildbo
 | Text, flag line 0.95, held-out only | artem9k, 400+400 | 56% | 7.0% | 0.84 |
 | Text, flag line 0.50 (old setting), held-out only | artem9k, 400+400 | 88.5% | 46.3% | 0.84 |
 
+Two more text sets, scored with the same model and the 0.95 line (150 AI + 150 human each, random draw, first 350 words, nothing tuned on them):
+
+| Set | AI flagged at 0.95 | Human wrongly flagged at 0.95 | Notes |
+|---|---|---|---|
+| [Hello-SimpleAI/HC3](https://huggingface.co/datasets/Hello-SimpleAI/HC3) (CC-BY-SA-4.0), ChatGPT vs human answers (Reddit, finance, medicine, wiki), 60+ words | 150 of 150 | 2 of 150 (at 0.5: 11 of 150) | AUC 1.00 |
+| [dmitva/human_ai_generated_text](https://huggingface.co/datasets/dmitva/human_ai_generated_text) (CC-BY-4.0), student essays vs AI essays, 60+ words | 150 of 150 | 1 of 150 (at 0.5: 3 of 150) | AUC 1.00. Human texts are longer on average (433 vs 217 words), so length may help the model here |
+
+These sets are much easier than the artem9k set. The AI text is plain output from ChatGPT-era models, with no editing or paraphrasing. Treat them as the best case, not as typical accuracy. Newer models, edited text and paraphrased text will do worse. The 0.95 line was chosen on the artem9k dev slice only.
+
+Text models we tried and did not switch to: desklib/ai-text-detector-v1.01 (too slow on CPU), Oxidane/tmr-ai-text-detector (AUC 0.79 on the artem9k dev slice, current model 0.84), jaspai/modernbert-ai-text-detector (0.80), rasbt/ai-text-detector-modernbert (0.66). tabularisai/ai-text-detection (MIT) scored 0.999 on the artem9k dev slice, but its model card lists artem9k/ai-text-detection-pile in its training data, so that number says nothing about new text. On the two independent sets above it scored AUC 0.99 to 1.00 with 0.7% to 5.3% of human text flagged at 0.5, about the same as the current model, so we kept the current one.
+
 The text trade-off at other lines (held-out, 400+400): 0.90 flags 64% of AI text and 10.7% of human text. 0.99 flags 40% and 2.8%. 0.999 flags 19% and 0%. At the default 0.95, the check misses about 44% of the AI text in this set. Text AUC did not change, because the model did not change; only the line did.
 
 **Before the change (earlier, same sets)**
