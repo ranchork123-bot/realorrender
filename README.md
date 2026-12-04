@@ -1,10 +1,10 @@
-# RealOrRender
+# RealOrRender: free, local AI content detector and C2PA checker
 
 **Check before you post.** Signals, not proof.
 
-RealOrRender checks images, text, PDFs, DOCX files and (experimentally) video for AI-likelihood signals, and reads Content Credentials (C2PA) from files that carry them. It runs on your own machine. Built by [Engage Hubtique](https://github.com/ranchork123-bot).
+RealOrRender is an open-source AI detector and AI checker. It checks images, text, PDFs, DOCX files and (experimentally) video for AI-likelihood signals, and reads Content Credentials (C2PA) from files that carry them. It runs on your own machine. Built by [Engage Hubtique](https://github.com/ranchork123-bot).
 
-> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Not benchmarked yet**: we claim no accuracy figure. Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
+> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On our first public-dataset run the image check was no better than chance and the text check flagged 41 of 100 human essays. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
 
 | Home | Image result (our own test image) | Text result (our own text) |
 |---|---|---|
@@ -22,7 +22,7 @@ realorrender serve          # open http://127.0.0.1:8000
 - **Light install:** `pip install realorrender` gives you the Content Credentials check only (no models, no torch). `realorrender check file.jpg --c2pa-only`.
 - **Docker:** `docker build -t realorrender . && docker run -p 8000:8000 realorrender`
 
-Models (about 0.5 GB each) are downloaded from Hugging Face on first use and cached. Requires Python 3.9+. Video needs `ffmpeg` on your PATH. Tested on a 1 CPU / 2 GB RAM Linux machine; a CPU-only Windows laptop with 8 GB RAM should be fine, but we have not tested Windows yet.
+Models (about 0.5 GB (text) and 0.66 GB (image)) are downloaded from Hugging Face on first use and cached. Requires Python 3.9+. Video needs `ffmpeg` on your PATH. Tested on a 1 CPU / 2 GB RAM Linux machine; a CPU-only Windows laptop with 8 GB RAM should be fine, but we have not tested Windows yet.
 
 ## What it can and cannot detect
 
@@ -54,18 +54,36 @@ We also tried `openai-community/roberta-base-openai-detector`, `prithivMLmods/De
 
 ## Benchmark
 
-Not benchmarked yet. To measure it yourself, put your own labelled files in `real/` and `ai/` folders and run:
+First run: **2026-12-04**. Small samples, one run, no confidence intervals. Treat these as a rough first look, not a verdict on the models. Threshold 0.5. Raw per-file scores are in [benchmark/results](benchmark/results).
+
+| Modality | Dataset (sampled) | Sample | AI files flagged | Human/real files wrongly flagged | AUC |
+|---|---|---|---|---|---|
+| Text | [artem9k/ai-text-detection-pile](https://huggingface.co/datasets/artem9k/ai-text-detection-pile) (MIT), essays, first 3000 chars | 100 AI + 100 human, random | 88 of 100 | **41 of 100** | 0.83 |
+| Image | [Hemg/AI-Generated-vs-Real-Images-Datasets](https://huggingface.co/datasets/Hemg/AI-Generated-vs-Real-Images-Datasets), 256x256 artwork | 100 AI + 100 real, random | 45 of 100 | 49 of 100 | 0.52 |
+
+What this means, plainly:
+
+- **Image: no useful signal on this set.** AUC 0.52 is about a coin flip. This set is small artwork images, not photos, so it may be a poor fit for the model. We have not tested photos yet.
+- **Text: catches most of this AI text but also flags a lot of human writing.** A score above 0.5 is not evidence that a person used AI. Never use it alone to accuse anyone.
+- **Possible overlap:** we have not checked whether either model saw these datasets in training. If it did, real accuracy would be lower.
+- **Sampling:** the two classes were sampled from separate parts of each dataset (one file shard per class), so they may differ in more than AI vs human.
+- These numbers do not cover video, PDF, DOCX, edited or paraphrased text, or newer generators.
+
+Reproduce, or run it on your own data:
 
 ```bash
-python benchmark/run_benchmark.py path/to/dataset
+# put labelled files in real/ and ai/ folders (images or .txt)
+python benchmark/run_to_csv.py path/to/dataset results.csv
+python benchmark/score.py results.csv
 ```
 
-It prints counts and a confusion table, tagged with the date. If you publish numbers, name your dataset. A benchmark PR is the most useful contribution you can make.
+Got better data or a different result? Open a PR with your CSV. That is the most useful contribution you can make.
 
 ## Roadmap
 
 - [ ] Windows install test and a one-file installer
-- [ ] Benchmark on a named public dataset
+- [x] First benchmark on a named public dataset (2026-12-04, weak results, see above)
+- [ ] Benchmark on photos and on a larger, mixed-generator set
 - [ ] Better video checks (temporal signals)
 - [ ] Audio
 - [ ] Browser-only mode (no server)

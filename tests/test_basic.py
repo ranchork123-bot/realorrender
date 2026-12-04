@@ -11,7 +11,7 @@ def test_kind_of():
 
 def test_result_text_has_honesty_lines():
     t = Result(kind="image", ai_likelihood=0.2).finalize().to_text()
-    assert "can be wrong" in t and "Not benchmarked yet" in t and "accuse" in DISCLAIMER
+    assert "can be wrong" in t and "First benchmark" in t and "accuse" in DISCLAIMER
 
 def test_unknown_type():
     r = analyze_file(__file__.replace("test_basic.py", "__init__.py")) if os.path.exists(__file__.replace("test_basic.py", "__init__.py")) else None
