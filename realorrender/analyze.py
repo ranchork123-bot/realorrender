@@ -31,7 +31,7 @@ def analyze_text(text: str, filename: Optional[str] = None, kind: str = "text") 
 
 def _s(r: Result) -> str:
     from .report import band
-    b = band(r.ai_likelihood)
+    b = band(r.ai_likelihood, r.kind)
     return {
         "low": "The model sees few AI patterns. That does not show the content is human-made.",
         "inconclusive": "Mixed or weak signal. Nothing can be said either way.",
@@ -70,7 +70,7 @@ def analyze_file(path: str, c2pa_only: bool = False) -> Result:
         return r.finalize()
     if kind == "image":
         from PIL import Image
-        r = Result(kind="image", filename=name, models=[detectors.IMAGE_MODEL + " (CC-BY-4.0)"])
+        r = Result(kind="image", filename=name, models=[detectors.IMAGE_MODEL + " (MIT)"])
         r.provenance = check_c2pa(path)
         if not c2pa_only:
             r.ai_likelihood = detectors.image_score(Image.open(path))
@@ -80,7 +80,7 @@ def analyze_file(path: str, c2pa_only: bool = False) -> Result:
             r.summary = "The file's own Content Credentials declare generative AI. That is a stated fact from the file, separate from the model score. " + r.summary
         return r.finalize()
     if kind == "video":
-        r = Result(kind="video", filename=name, experimental=True, models=[detectors.IMAGE_MODEL + " (CC-BY-4.0), per frame"])
+        r = Result(kind="video", filename=name, experimental=True, models=[detectors.IMAGE_MODEL + " (MIT), per frame"])
         r.provenance = check_c2pa(path)
         if not c2pa_only:
             from PIL import Image

@@ -4,7 +4,7 @@
 
 RealOrRender is an open-source AI detector and AI checker. It checks images, text, PDFs, DOCX files and (experimentally) video for AI-likelihood signals, and reads Content Credentials (C2PA) from files that carry them. It runs on your own machine. Built by [Engage Hubtique](https://github.com/ranchork123-bot).
 
-> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On public datasets (500 + 500 per set) the photo check caught 49% of AI images and wrongly flagged 24% of real photos, and the text check flagged 47% of human essays. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
+> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On public datasets the photo check catches about 70% of AI photos and wrongly flags under 1% of real photos, and the text check misses 44% of AI essays while flagging 7% of human ones. It can be wrong in both directions. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
 
 ![RealOrRender demo: a real run on C2PA test files and an AI face with stripped metadata](docs/img/demo.gif)
 
@@ -51,16 +51,33 @@ Last checked: **2026-12-04** (model names, licenses and behaviour).
 | Use | Model | License |
 |---|---|---|
 | Text | [fakespot-ai/roberta-base-ai-text-detection-v1](https://huggingface.co/fakespot-ai/roberta-base-ai-text-detection-v1) | Apache-2.0 |
-| Image / video frames | [umm-maybe/AI-image-detector](https://huggingface.co/umm-maybe/AI-image-detector) | CC-BY-4.0 |
+| Image / video frames | [buildborderless/CommunityForensics-DeepfakeDet-ViT](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT) | MIT |
 | Content Credentials | [c2pa-python](https://github.com/contentauth/c2pa-python) | MIT / Apache-2.0 |
 
 We also tried `openai-community/roberta-base-openai-detector`, `prithivMLmods/Deep-Fake-Detector-v2-Model` and `dima806/deepfake_vs_real_image_detection`. See [docs/SANITY-CHECK.md](docs/SANITY-CHECK.md) for why they are not the defaults.
 
 ## Benchmark
 
-Run date: **2026-12-04**. One run per set, threshold 0.5, 95% confidence intervals are Wilson intervals. Raw per-file scores are in [benchmark/results](benchmark/results).
+Run date: **2026-12-04**. One run per set, 95% confidence intervals are Wilson intervals. Raw per-file scores are in [benchmark/results](benchmark/results). On 2026-12-04 we also replaced the default image model and changed the text flag line, after the first benchmark showed weak results. Both "before" and "after" numbers are kept below.
 
-**Larger run (500 AI + 500 human/real per set)**
+**Current defaults (after the change)**
+
+Image model: [CommunityForensics-DeepfakeDet-ViT](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT) (MIT), flag at score above 0.5. Text model unchanged, but the flag line moved from 0.5 to 0.95. We chose the model and the line on a random 100+100 dev slice per set ([dev-split.json](benchmark/results/dev-split.json)), then measured on the other 400+400 (held-out).
+
+| Modality | Set | AI flagged | Human/real wrongly flagged | AUC |
+|---|---|---|---|---|
+| Photos, JPEG q90 applied to both classes (fairest) | Tiny-GenImage val, 500+500 | 352 of 500 = 70% (CI 66-74%) | 3 of 500 = 0.6% (CI 0-2%) | 0.98 |
+| Photos, held-out part only, same setting | 400+400 | 278 of 400 = 70% (CI 65-74%) | 2 of 400 = 0.5% (CI 0-2%) | 0.98 |
+| Photos, files as shipped (confounded, see below) | 500+500 | 461 of 500 = 92% | 1 of 500 = 0.2% | 0.998 |
+| Art images, files as shipped | Hemg, 100+100 | 28 of 100 | 2 of 100 | 0.90 |
+| Text, flag line 0.95, held-out only | artem9k, 400+400 | 56% | 7.0% | 0.84 |
+| Text, flag line 0.50 (old setting), held-out only | artem9k, 400+400 | 88.5% | 46.3% | 0.84 |
+
+The text trade-off at other lines (held-out, 400+400): 0.90 flags 64% of AI text and 10.7% of human text. 0.99 flags 40% and 2.8%. 0.999 flags 19% and 0%. At the default 0.95, the check misses about 44% of the AI text in this set. Text AUC did not change, because the model did not change; only the line did.
+
+**Before the change (earlier, same sets)**
+
+**Earlier run with the old defaults (500 AI + 500 human/real per set, flag at 0.5, umm-maybe image model)**
 
 | Modality | Dataset (sampled) | AI files flagged | Human/real files wrongly flagged | AUC |
 |---|---|---|---|---|
@@ -78,10 +95,10 @@ Photos, AI files flagged by generator: GLIDE 18/72, Midjourney 25/72, VQDM 30/72
 
 What this means, plainly:
 
-- **Images: weak.** On photos the score separates AI from real only a little (AUC 0.66, where 0.5 is a coin flip). It misses about half the AI images and wrongly flags about one real photo in four. On artwork it was no better than chance.
-- **Text: catches most of this AI text but flags nearly half of the human essays.** A score above 0.5 is not evidence that a person used AI. Never use it alone to accuse anyone.
-- **Photo set confound:** in this dataset the real photos are JPEG and the AI images are PNG. File format may affect scores, so read the photo numbers with care.
-- **Possible overlap:** we have not checked whether either model saw these datasets in training. If it did, real accuracy would be lower.
+- **Images: much better than before, but still a signal.** The old model separated photos only a little (AUC 0.66). The new one scores AUC 0.98 on the fairest setting and wrongly flagged under 1% of real photos here. It still misses about 30% of the AI photos, so a low score does not show an image is real.
+- **Photo set confound:** in this dataset the real photos are JPEG and the AI images are PNG. File format can leak the answer, so the "as shipped" row is inflated. We use the JPEG q90 row as the main number. A separate check on a 256x256 resize also gave AUC 0.99 on the dev slice, but we have not removed every possible leak.
+- **Training overlap is unchecked.** The image model was trained on 2.7M images from 4,803 generators. It may have seen data or generators close to these test sets, and then real accuracy on new images would be lower. Its model card is from a small open project, and it needs transformers 5.4 or newer.
+- **Text: still weak.** Even at 0.95, 7% of human essays are flagged and 44% of AI essays are missed. A flag is not evidence that a person used AI. Never use it alone to accuse anyone. We tried a larger text model (desklib, 434M parameters) and dropped it: about 10 seconds per essay on a CPU, and it flagged 3 of the first 10 human essays.
 - **Sampling:** the classes were sampled from separate parts of each dataset, so they may differ in more than AI vs human.
 - These numbers do not cover video, PDF, DOCX, edited or paraphrased text, or newer generators.
 

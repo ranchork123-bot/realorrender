@@ -9,10 +9,10 @@ DISCLAIMER = (
     "platform will or will not label a post."
 )
 
-BENCHMARK_NOTE = "Benchmark (2026-12-04, 500+500 per set): photo check flagged 49% of AI and 24% of real photos; text check flagged 47% of human essays. See README Benchmark."
+BENCHMARK_NOTE = "Benchmark (2026-12-04, held-out sets): photos 70% of AI caught, under 1% of real photos flagged. Text 56% of AI caught, 7% of human essays flagged. Newer or unseen generators will do worse. See README Benchmark."
 
 LIMITS = {
-    "image": "Finds some AI-image patterns. Misses many images from newer generators and can flag real photos. Edits, resizing and screenshots change results.",
+    "image": "Finds AI-image patterns learned from many generators. Still misses images from newer or unseen generators and can flag real photos. Edits, resizing, compression and screenshots change results.",
     "text": "A small RoBERTa classifier. Can miss text from newer or unknown models, is unreliable on short, edited or paraphrased text, and can flag human writing, especially by non-native English writers.",
     "pdf": "Reads the text layer only, then runs the text check. Scanned PDFs have no text layer. Images inside the PDF are not checked.",
     "docx": "Reads paragraph text only, then runs the text check. Embedded images are not checked.",
@@ -21,12 +21,24 @@ LIMITS = {
 }
 
 
-def band(score: Optional[float]) -> str:
+# Text raw scores are very high for many human essays, so the text flag line is 0.95
+# (chosen on a dev slice, measured on held-out data; see README Benchmark).
+TEXT_FLAG = 0.95
+IMAGE_FLAG = 0.50
+
+
+def band(score: Optional[float], kind: str = "image") -> str:
     if score is None:
         return "not scored"
+    if kind in ("text", "pdf", "docx"):
+        if score < 0.50:
+            return "low"
+        if score <= TEXT_FLAG:
+            return "inconclusive"
+        return "elevated"
     if score < 0.30:
         return "low"
-    if score <= 0.60:
+    if score <= IMAGE_FLAG:
         return "inconclusive"
     return "elevated"
 
@@ -59,7 +71,7 @@ class Result:
     processed: str = "locally on this machine; nothing uploaded or stored"
 
     def finalize(self) -> "Result":
-        self.band = band(self.ai_likelihood)
+        self.band = band(self.ai_likelihood, self.kind)
         self.limits = self.limits or LIMITS.get(self.kind, "")
         self.experimental = self.experimental or self.kind == "video"
         return self

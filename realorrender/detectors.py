@@ -36,7 +36,7 @@ def image_score(img) -> float:
     img = img.convert("RGB")
     img.thumbnail((1024, 1024))
     out = pipe(img)
-    return next(x["score"] for x in out if x["label"].lower() == "artificial")
+    return next(x["score"] for x in out if x["label"] == "LABEL_0")
 
 
 def video_frames(path: str, n: int = 8) -> List[str]:

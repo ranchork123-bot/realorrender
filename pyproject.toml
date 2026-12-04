@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-models = ["torch>=2.1", "transformers>=4.40", "numpy"]
+models = ["torch>=2.1", "transformers>=5.4", "numpy"]
 web = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
 all = ["realorrender[models,web]"]
 dev = ["pytest", "httpx", "realorrender[all]"]

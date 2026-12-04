@@ -2,6 +2,8 @@
 
 **This is NOT a benchmark.** It is 9 images and 2 texts, run once, to choose default models and to show honestly how weak the signals are. No accuracy figure should be quoted from it.
 
+Update: umm-maybe/AI-image-detector was the default when this was written. After the 500+500 benchmark it was replaced by buildborderless/CommunityForensics-DeepfakeDet-ViT. See the README Benchmark section.
+
 Test content (all ours): 6 real photos from picsum.photos (random seeds 10-60, 800x600) and 3 images we generated with an AI image tool on 2026-12-04 (a portrait, a landscape, a night market). Two short texts: one written by an AI model, one written by us.
 
 ## Image models: AI-likelihood each model gave (1.00 = most AI-like)

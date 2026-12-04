@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 
 TEXT_MODEL = "fakespot-ai/roberta-base-ai-text-detection-v1"  # Apache-2.0; label 'AI' = machine-written
-IMAGE_MODEL = "umm-maybe/AI-image-detector"  # CC-BY-4.0; label 'artificial'
+IMAGE_MODEL = "buildborderless/CommunityForensics-DeepfakeDet-ViT"  # MIT; single output LABEL_0 = AI-generated probability; needs transformers>=5.4
 
 
 def _need_models():
