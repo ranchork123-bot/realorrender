@@ -65,3 +65,7 @@ If your work is questioned, the best answer is a record, not a score.
 ## What this guide will not tell you
 
 How to remove AI traces, add noise to fool detectors, strip Content Credentials, or paraphrase until the score drops. Those are ways to mislead people and they break platform rules. If you want to use AI, label it, keep your proof, and edit so the work is yours.
+
+---
+
+Built by [Engage Hubtique](https://engagehubtique.com).

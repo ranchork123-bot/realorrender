@@ -152,3 +152,7 @@ Full list and how to get listed: [CONTRIBUTORS.md](CONTRIBUTORS.md).
 ## License
 
 MIT. See [LICENSE](LICENSE). Model licenses are listed above.
+
+---
+
+Built by [Engage Hubtique](https://engagehubtique.com).
