@@ -4,7 +4,7 @@
 
 RealOrRender is an open-source AI detector and AI checker. It checks images, text, PDFs, DOCX files and (experimentally) video for AI-likelihood signals, and reads Content Credentials (C2PA) from files that carry them. It runs on your own machine. Built by [Engage Hubtique](https://github.com/ranchork123-bot).
 
-> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On our first public-dataset run the image check was no better than chance and the text check flagged 41 of 100 human essays. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
+> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On public datasets (500 + 500 per set) the photo check caught 49% of AI images and wrongly flagged 24% of real photos, and the text check flagged 47% of human essays. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
 
 ![RealOrRender demo: a real run on C2PA test files and an AI face with stripped metadata](docs/img/demo.gif)
 
@@ -58,19 +58,31 @@ We also tried `openai-community/roberta-base-openai-detector`, `prithivMLmods/De
 
 ## Benchmark
 
-First run: **2026-12-04**. Small samples, one run, no confidence intervals. Treat these as a rough first look, not a verdict on the models. Threshold 0.5. Raw per-file scores are in [benchmark/results](benchmark/results).
+Run date: **2026-12-04**. One run per set, threshold 0.5, 95% confidence intervals are Wilson intervals. Raw per-file scores are in [benchmark/results](benchmark/results).
 
-| Modality | Dataset (sampled) | Sample | AI files flagged | Human/real files wrongly flagged | AUC |
-|---|---|---|---|---|---|
-| Text | [artem9k/ai-text-detection-pile](https://huggingface.co/datasets/artem9k/ai-text-detection-pile) (MIT), essays, first 3000 chars | 100 AI + 100 human, random | 88 of 100 | **41 of 100** | 0.83 |
-| Image | [Hemg/AI-Generated-vs-Real-Images-Datasets](https://huggingface.co/datasets/Hemg/AI-Generated-vs-Real-Images-Datasets), 256x256 artwork | 100 AI + 100 real, random | 45 of 100 | 49 of 100 | 0.52 |
+**Larger run (500 AI + 500 human/real per set)**
+
+| Modality | Dataset (sampled) | AI files flagged | Human/real files wrongly flagged | AUC |
+|---|---|---|---|---|
+| Text | [artem9k/ai-text-detection-pile](https://huggingface.co/datasets/artem9k/ai-text-detection-pile) (MIT), essays, first 3000 chars | 447 of 500 = 89% (CI 86-92%) | **236 of 500 = 47%** (CI 43-52%) | 0.84 |
+| Photos | [TheKernel01/Tiny-GenImage](https://huggingface.co/datasets/TheKernel01/Tiny-GenImage) validation split (CC-BY-NC-SA-4.0), ImageNet real photos vs 7 generators | 246 of 500 = 49% (CI 45-54%) | 122 of 500 = 24% (CI 21-28%) | 0.66 |
+
+Photos, AI files flagged by generator: GLIDE 18/72, Midjourney 25/72, VQDM 30/72, ADM 34/72, BigGAN 43/72, SD1.5 48/72, Wukong 48/68.
+
+**First, smaller run (100 + 100 per set)**
+
+| Modality | Dataset (sampled) | AI files flagged | Human/real files wrongly flagged | AUC |
+|---|---|---|---|---|
+| Text | artem9k/ai-text-detection-pile | 88 of 100 | 41 of 100 | 0.83 |
+| Art images | [Hemg/AI-Generated-vs-Real-Images-Datasets](https://huggingface.co/datasets/Hemg/AI-Generated-vs-Real-Images-Datasets), 256x256 artwork | 45 of 100 | 49 of 100 | 0.52 |
 
 What this means, plainly:
 
-- **Image: no useful signal on this set.** AUC 0.52 is about a coin flip. This set is small artwork images, not photos, so it may be a poor fit for the model. We have not tested photos yet.
-- **Text: catches most of this AI text but also flags a lot of human writing.** A score above 0.5 is not evidence that a person used AI. Never use it alone to accuse anyone.
+- **Images: weak.** On photos the score separates AI from real only a little (AUC 0.66, where 0.5 is a coin flip). It misses about half the AI images and wrongly flags about one real photo in four. On artwork it was no better than chance.
+- **Text: catches most of this AI text but flags nearly half of the human essays.** A score above 0.5 is not evidence that a person used AI. Never use it alone to accuse anyone.
+- **Photo set confound:** in this dataset the real photos are JPEG and the AI images are PNG. File format may affect scores, so read the photo numbers with care.
 - **Possible overlap:** we have not checked whether either model saw these datasets in training. If it did, real accuracy would be lower.
-- **Sampling:** the two classes were sampled from separate parts of each dataset (one file shard per class), so they may differ in more than AI vs human.
+- **Sampling:** the classes were sampled from separate parts of each dataset, so they may differ in more than AI vs human.
 - These numbers do not cover video, PDF, DOCX, edited or paraphrased text, or newer generators.
 
 Reproduce, or run it on your own data:
@@ -87,7 +99,7 @@ Got better data or a different result? Open a PR with your CSV. That is the most
 
 - [ ] Windows install test and a one-file installer
 - [x] First benchmark on a named public dataset (2026-12-04, weak results, see above)
-- [ ] Benchmark on photos and on a larger, mixed-generator set
+- [x] Benchmark on photos and a larger, mixed-generator set (2026-12-04, weak results, see above)
 - [ ] Better video checks (temporal signals)
 - [ ] Audio
 - [ ] Browser-only mode (no server)

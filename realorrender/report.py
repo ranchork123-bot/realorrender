@@ -9,7 +9,7 @@ DISCLAIMER = (
     "platform will or will not label a post."
 )
 
-BENCHMARK_NOTE = "First benchmark (2026-12-04, small samples): image check near chance, text check flagged 41 of 100 human essays. See README Benchmark."
+BENCHMARK_NOTE = "Benchmark (2026-12-04, 500+500 per set): photo check flagged 49% of AI and 24% of real photos; text check flagged 47% of human essays. See README Benchmark."
 
 LIMITS = {
     "image": "Finds some AI-image patterns. Misses many images from newer generators and can flag real photos. Edits, resizing and screenshots change results.",
