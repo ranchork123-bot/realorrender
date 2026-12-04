@@ -20,7 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 models = ["torch>=2.1", "transformers>=5.4", "numpy"]
-web = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9"]
+web = ["fastapi>=0.110", "uvicorn>=0.27", "python-multipart>=0.0.9", "opentelemetry-api<1.46"]  # 1.46.0 breaks fastapi 0.162.5 telemetry (TypeError in get_logger), checked 2026-12-04
 all = ["realorrender[models,web]"]
 dev = ["pytest", "httpx", "realorrender[all]"]
 
