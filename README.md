@@ -6,6 +6,10 @@ RealOrRender is an open-source AI detector and AI checker. It checks images, tex
 
 > **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On our first public-dataset run the image check was no better than chance and the text check flagged 41 of 100 human essays. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
 
+![RealOrRender demo: a real run on C2PA test files and an AI face with stripped metadata](docs/img/demo.gif)
+
+Real terminal output. `C.jpg` and `CA.jpg` are public C2PA test fixtures; the third file is an AI-made face with its metadata stripped, and the model misses it. That miss is why the [benchmark](#benchmark) is public.
+
 | Home | Image result (our own test image) | Text result (our own text) |
 |---|---|---|
 | <img src="docs/img/app-home.png" width="220"> | <img src="docs/img/app-image-result.png" width="220"> | <img src="docs/img/app-text-result.png" width="220"> |
