@@ -25,6 +25,16 @@ def text_score(text: str) -> Tuple[Optional[float], List[str]]:
         fake = next(x["score"] for x in out if x["label"].lower() == "ai")
         scores.append(fake)
     avg = sum(scores) / len(scores)
+    from .report import TEXT_FLAG
+    hot = sorted(range(len(scores)), key=lambda i: -scores[i])[:3]
+    hot = [i for i in hot if scores[i] > TEXT_FLAG]
+    for i in sorted(hot):
+        w0 = i * 180 + 1
+        w1 = min((i + 1) * 180, len(words))
+        start = " ".join(words[i * 180:i * 180 + 8])
+        ev.append(f"Passage at words {w0} to {w1} scored {scores[i]*100:.0f}/100, begins \"{start}...\"")
+    if hot:
+        ev.append("Passages are about 180 words. The score is for the whole passage, not for single sentences. A high passage score is not proof that anyone used AI. See docs/AVOID-FALSE-FLAGS.md.")
     ev.append(f"{len(scores)} chunk(s) scored, per-chunk range {min(scores)*100:.0f} to {max(scores)*100:.0f}")
     if len(scores) > 1 and max(scores) - min(scores) > 0.5:
         ev.append("Chunks disagree strongly. Treat the average as weak.")

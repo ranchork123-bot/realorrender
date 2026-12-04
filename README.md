@@ -123,6 +123,10 @@ python benchmark/score.py results.csv
 
 Got better data or a different result? Open a PR with your CSV. That is the most useful contribution you can make.
 
+## How to avoid false AI detection flags
+
+Real work gets flagged too. Our [guide to avoiding false AI detection flags](docs/AVOID-FALSE-FLAGS.md) covers: labeling AI content the way each platform asks (with sources for Meta, YouTube and TikTok), keeping C2PA Content Credentials intact, writing and editing in your own voice (the text check now points to the highest-scoring passages), keeping drafts and original files as proof, and what to do if real content is flagged. It does not tell you how to hide AI content.
+
 ## Roadmap
 
 - [ ] Windows install test and a one-file installer
