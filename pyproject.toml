@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Check before you post: local AI-likelihood signals and Content Credentials (C2PA) for images, text, PDFs, DOCX and video."
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Engage Hubtique" }]
 keywords = ["ai-detector", "ai-content", "c2pa", "content-credentials", "deepfake", "ai-image-detector", "ai-text-detector"]
 dependencies = [

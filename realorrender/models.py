@@ -12,8 +12,9 @@ def _need_models():
         import transformers  # noqa: F401
     except Exception as e:
         raise RuntimeError(
-            "Model extras not installed. Run: pip install \"realorrender[models]\" "
-            "(C2PA checks work without them)."
+            'Model extras not installed. Run: pip install "realorrender[models] @ '
+            'git+https://github.com/ranchork123-bot/realorrender.git" '
+            "(Content Credentials checks work without them)."
         ) from e
 
 

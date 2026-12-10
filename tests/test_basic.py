@@ -38,3 +38,10 @@ def test_server_health_and_rejects_unknown():
     assert c.get("/api/health").json()["ok"] is True
     assert c.post("/api/analyze", files={"file": ("a.exe", b"x")}).status_code == 415
     assert c.get("/manifest.webmanifest").status_code == 200
+
+
+def test_missing_file_is_one_clean_line(capsys):
+    from realorrender.cli import main
+    assert main(["check", "/nope/does-not-exist.jpg"]) == 2
+    err = capsys.readouterr().err
+    assert "No such file" in err and "Traceback" not in err

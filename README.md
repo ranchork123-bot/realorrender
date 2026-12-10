@@ -1,32 +1,49 @@
-# RealOrRender: free, local AI content detector and C2PA checker
+# RealOrRender
 
-**Check before you post.** Signals, not proof.
+**Check an image, a text, a PDF, a DOCX or a video for AI signals before you post it, on your own machine.** Free, MIT, no account, nothing uploaded. You get an AI-likelihood score from 0 to 100, the file's Content Credentials (C2PA) if it has any, and the published benchmark that shows where the score fails.
 
-RealOrRender is an open-source AI detector and AI checker. It checks images, text, PDFs, DOCX files and (experimentally) video for AI-likelihood signals, and reads Content Credentials (C2PA) from files that carry them. It runs on your own machine. Built by [Engage Hubtique](https://github.com/ranchork123-bot).
+Built for people who have to decide whether to trust a file: editors and fact-checkers, community moderators, teachers, and anyone who has been told "this looks AI".
 
-> **Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content and not a verdict. It can be wrong in both directions. **Measured so far: weak.** On public datasets the photo check catches about 70% of AI photos and wrongly flags under 1% of real photos, and the text check misses 44% of AI essays while flagging 7% of human ones. It can be wrong in both directions. See [Benchmark](#benchmark). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post.
+[![CI](https://github.com/ranchork123-bot/realorrender/actions/workflows/ci.yml/badge.svg)](https://github.com/ranchork123-bot/realorrender/actions/workflows/ci.yml) v0.1, first published 2026-12-04. Python 3.10+. MIT.
 
 ![RealOrRender demo: a real run on C2PA test files and an AI face with stripped metadata](docs/img/demo.gif)
 
 Real terminal output. `C.jpg` and `CA.jpg` are public C2PA test fixtures; the third file is an AI-made face with its metadata stripped, and the model misses it. That miss is why the [benchmark](#benchmark) is public.
 
-| Home | Image result (our own test image) | Text result (our own text) |
-|---|---|---|
-| <img src="docs/img/app-home.png" width="220"> | <img src="docs/img/app-image-result.png" width="220"> | <img src="docs/img/app-text-result.png" width="220"> |
+**Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content, and not a verdict. It is wrong in both directions, and **measured so far it is weak**. On public datasets the photo check catches about 70% of AI photos and wrongly flags under 1% of real photos. The text check misses 44% of AI essays and flags 7% of human ones. Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post. Numbers, raw CSVs and the models that did not make it: [Benchmark](#benchmark).
 
-## Install (any device)
+## Why this exists
+
+Most AI detectors ask you to trust an accuracy number. This one publishes the datasets it was measured on, the score of every individual file, and the runs where it failed, including the miss in the clip above. If it is wrong on your file, that is the most useful thing you can send us.
+
+## Try it
+
+There is no hosted demo. It runs on the machine you start it on, which is the point: nothing you check is uploaded. The shortest path to a real result is three commands. Expect a few minutes on a normal connection, and almost all of it is the one-time model download.
 
 ```bash
-pip install "realorrender[all]"
-realorrender serve          # open http://127.0.0.1:8000
+# 1. CPU build of torch (Linux and Windows). On macOS, skip this line.
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# 2. RealOrRender. Not on PyPI yet, so it installs from this repo.
+pip install "realorrender[all] @ git+https://github.com/ranchork123-bot/realorrender.git"
+
+# 3. Real output
+realorrender text "paste 60+ words here"
+realorrender check path/to/photo.jpg
+realorrender serve        # web app and installable PWA on http://127.0.0.1:8000
 ```
 
-- **Command line:** `realorrender check photo.jpg`, `realorrender check report.pdf`, `realorrender text "paste 50+ words..."`
-- **Phone / desktop app:** open the web app in Chrome, Edge or Safari and choose "Install" / "Add to Home Screen". It is a PWA. The app talks to the server you started, so for a phone, run `realorrender serve --host 0.0.0.0` on your computer and open `http://<your-computer-ip>:8000` on the same Wi-Fi.
-- **Light install:** `pip install realorrender` gives you the Content Credentials check only (no models, no torch). `realorrender check file.jpg --c2pa-only`.
+- **Needs:** Python 3.10 or newer, any CPU (no GPU), about 2 GB of disk with both models, `ffmpeg` for video. Tested on a 1 CPU / 2 GB RAM Linux machine, including a clean install from scratch on 2026-12-10. **Windows and macOS are untested.** If you try one, an issue saying what broke is a real contribution.
+- **First run** downloads about 0.5 GB (text model) and 0.66 GB (image model) from Hugging Face, then caches them. After that a check takes a second or two.
+- **No models, installs in seconds:** `pip install "realorrender @ git+https://github.com/ranchork123-bot/realorrender.git"` gives you the Content Credentials check only: `realorrender check file.jpg --c2pa-only`.
+- **Phone or desktop app:** open the web app in Chrome, Edge or Safari and choose "Install" / "Add to Home Screen". It is a PWA that talks to the server you started. For a phone on the same Wi-Fi, run `realorrender serve --host 0.0.0.0` and open `http://YOUR-COMPUTER-IP:8000` on the phone.
 - **Docker:** `docker build -t realorrender . && docker run -p 8000:8000 realorrender`
 
-Models (about 0.5 GB (text) and 0.66 GB (image)) are downloaded from Hugging Face on first use and cached. Requires Python 3.9+. Video needs `ffmpeg` on your PATH. Tested on a 1 CPU / 2 GB RAM Linux machine; a CPU-only Windows laptop with 8 GB RAM should be fine, but we have not tested Windows yet.
+Screenshots from the local app. All three are real runs, and the middle one is a miss:
+
+| Home | Image result | Text result |
+|---|---|---|
+| ![App home](docs/img/app-home.png) | ![Image result: an AI face with its metadata stripped, scored 0 out of 100](docs/img/app-image-result.png) | ![Text result: an AI-written sample, scored 100 out of 100](docs/img/app-text-result.png) |
 
 ## What it can and cannot detect
 
