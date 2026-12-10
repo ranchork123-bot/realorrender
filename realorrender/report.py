@@ -26,11 +26,17 @@ LIMITS = {
 TEXT_FLAG = 0.95
 IMAGE_FLAG = 0.50
 
+# Below this many words the text model has too little to work with. The band says so
+# instead of asserting a verdict, and the score is shown as a weak signal only.
+SHORT_TEXT_WORDS = 120
 
-def band(score: Optional[float], kind: str = "image") -> str:
+
+def band(score: Optional[float], kind: str = "image", words: Optional[int] = None) -> str:
     if score is None:
         return "not scored"
     if kind in ("text", "pdf", "docx"):
+        if words is not None and words < SHORT_TEXT_WORDS:
+            return "not enough text to tell"
         if score < 0.50:
             return "low"
         if score <= TEXT_FLAG:
@@ -59,6 +65,7 @@ class Result:
     kind: str
     filename: Optional[str] = None
     ai_likelihood: Optional[float] = None  # 0..1, model signal only
+    words: Optional[int] = None  # text only: how much evidence the score rests on
     band: str = "not scored"
     summary: str = ""
     evidence: List[str] = field(default_factory=list)
@@ -71,7 +78,7 @@ class Result:
     processed: str = "locally on this machine; nothing uploaded or stored"
 
     def finalize(self) -> "Result":
-        self.band = band(self.ai_likelihood, self.kind)
+        self.band = band(self.ai_likelihood, self.kind, self.words)
         self.limits = self.limits or LIMITS.get(self.kind, "")
         self.experimental = self.experimental or self.kind == "video"
         return self
@@ -88,6 +95,9 @@ class Result:
             lines.append(f"File: {self.filename}")
         if self.ai_likelihood is None:
             lines.append("AI-likelihood score: not scored")
+        elif self.band == "not enough text to tell":
+            lines.append(f"AI-likelihood score: not enough text to tell ({self.words} words; the text check needs about {SHORT_TEXT_WORDS})")
+            lines.append(f"  Model score at this length: {self.ai_likelihood*100:.0f}/100. Weak signal, not a finding.")
         else:
             lines.append(f"AI-likelihood score: {self.ai_likelihood*100:.0f}/100 ({self.band}), can be wrong")
         lines.append(f"Provenance (C2PA): {self.provenance.summary}")

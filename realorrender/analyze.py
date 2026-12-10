@@ -21,7 +21,8 @@ def kind_of(path: str) -> str:
 
 
 def analyze_text(text: str, filename: Optional[str] = None, kind: str = "text") -> Result:
-    r = Result(kind=kind, filename=filename, models=[detectors.TEXT_MODEL + " (Apache-2.0)"])
+    r = Result(kind=kind, filename=filename, models=[detectors.TEXT_MODEL + " (Apache-2.0)"],
+               words=len(text.split()))
     r.provenance.summary = "Not applicable to pasted or extracted text."
     score, ev = detectors.text_score(text)
     r.ai_likelihood, r.evidence = score, ev
@@ -30,12 +31,13 @@ def analyze_text(text: str, filename: Optional[str] = None, kind: str = "text") 
 
 
 def _s(r: Result) -> str:
-    from .report import band
-    b = band(r.ai_likelihood, r.kind)
+    from .report import band, SHORT_TEXT_WORDS
+    b = band(r.ai_likelihood, r.kind, r.words)
     return {
         "low": "The model sees few AI patterns. That does not show the content is human-made.",
         "inconclusive": "Mixed or weak signal. Nothing can be said either way.",
         "elevated": "The model sees AI-like patterns. That is a reason to look closer, not a finding.",
+        "not enough text to tell": f"Not enough text here to tell either way. The check needs about {SHORT_TEXT_WORDS} words.",
     }[b]
 
 

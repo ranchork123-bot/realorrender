@@ -45,3 +45,10 @@ def test_missing_file_is_one_clean_line(capsys):
     assert main(["check", "/nope/does-not-exist.jpg"]) == 2
     err = capsys.readouterr().err
     assert "No such file" in err and "Traceback" not in err
+
+
+def test_short_text_band():
+    from realorrender.report import band
+    assert band(0.99, "text", 75) == "not enough text to tell"
+    assert band(0.99, "text", 200) == "elevated"
+    assert band(0.99, "image") == "elevated"

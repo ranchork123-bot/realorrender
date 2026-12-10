@@ -20,12 +20,17 @@ $("go").onclick = async () => {
   $("go").disabled = false; $("go").textContent = "Check";
 };
 function render(d){
-  const sc = d.ai_likelihood, cls = (d.band || "not scored").replace(" ", "");
+  const sc = d.ai_likelihood;
+  const short = d.band === "not enough text to tell";
+  const cls = short ? "inconclusive" : (d.band || "not scored").replace(/ /g, "");
   const pct = sc == null ? "Not scored" : Math.round(sc*100) + "/100";
   return `<div class="card">${d.experimental ? '<div class="exp">EXPERIMENTAL</div>' : ""}
   <div class="mut">AI-likelihood score (${esc(d.kind)})</div>
-  <div class="score">${pct} <span class="pill ${cls}">${esc(d.band)}</span></div>
-  ${sc == null ? "" : `<div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div>`}
+  ${short ? `<div class="score">Not enough text to tell</div>
+  <p class="mut">${d.words} words. The text check needs about 120 before a score means anything.</p>
+  <div class="mut">Model score at this length: ${pct}. Weak signal, not a finding.</div>`
+  : `<div class="score">${pct} <span class="pill ${cls}">${esc(d.band)}</span></div>
+  ${sc == null ? "" : `<div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div>`}`}
   <p class="warn">Can be wrong in both directions. ${esc(d.benchmark)}</p>
   <p>${esc(d.summary)}</p>
   <p><b>Provenance (C2PA):</b> ${esc(d.provenance.summary)}</p>

@@ -10,7 +10,7 @@ Built for people who have to decide whether to trust a file: editors and fact-ch
 
 Real terminal output. `C.jpg` and `CA.jpg` are public C2PA test fixtures; the third file is an AI-made face with its metadata stripped, and the model misses it. That miss is why the [benchmark](#benchmark) is public.
 
-**Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content, and not a verdict. It is wrong in both directions, and **measured so far it is weak**. On public datasets the photo check catches about 70% of AI photos and wrongly flags under 1% of real photos. The text check misses 44% of AI essays and flags 7% of human ones. Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post. Numbers, raw CSVs and the models that did not make it: [Benchmark](#benchmark).
+**Read this first.** The score is an *AI-likelihood score*, not a percentage of AI content, and not a verdict. It is wrong in both directions, and **measured so far it is weak**. On public datasets the photo check catches about 70% of AI photos and wrongly flags under 1% of real photos. The text check misses 44% of AI essays and flags 7% of human ones, and under 120 words it refuses to give a verdict at all (see [Short text](#short-text-the-tool-will-not-call-a-short-text-ai)). Do not use a score on its own to accuse anyone. A result does not tell you whether any platform will or will not label a post. Numbers, raw CSVs and the models that did not make it: [Benchmark](#benchmark).
 
 ## Why this exists
 
@@ -28,7 +28,7 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install "realorrender[all] @ git+https://github.com/ranchork123-bot/realorrender.git"
 
 # 3. Real output
-realorrender text "paste 60+ words here"
+realorrender text "paste 120+ words here"
 realorrender check path/to/photo.jpg
 realorrender serve        # web app and installable PWA on http://127.0.0.1:8000
 ```
@@ -139,6 +139,22 @@ python benchmark/score.py results.csv
 ```
 
 Got better data or a different result? Open a PR with your CSV. That is the most useful contribution you can make.
+
+## Short text: the tool will not call a short text AI
+
+**Below 120 words the text check says "not enough text to tell" and shows no verdict.** The raw model number is still printed, labelled as a weak signal. This is deliberate: 120 words is the point under which this tool already said its text signal is unreliable, and the score now follows that statement. The cost is that **short AI text is never flagged: on the sample below, 9 of 9 short ChatGPT answers that the old rule flagged now read "not enough text to tell".**
+
+Run date 2026-12-10, [Hello-SimpleAI/HC3](https://huggingface.co/datasets/Hello-SimpleAI/HC3) (CC-BY-SA-4.0), first 170 questions, first human answer and first ChatGPT answer of each, 50+ words scored (59 of 340 answers were under 50 words and not scored), flag line 0.95, 95% Wilson intervals. Small sample, one dataset, plain ChatGPT output.
+
+| Length | AI text | Human text |
+|---|---|---|
+| Under 120 words, old rule | flagged 9 of 9 (CI 70-100%) | wrongly flagged 2 of 53 = 4% (CI 1-13%) |
+| Under 120 words, **new rule** | **flagged 0 of 9. All read "not enough text to tell"** | **wrongly flagged 0 of 53** |
+| 120 words or more (unchanged) | flagged 153 of 160 = 96% (CI 91-98%) | wrongly flagged 0 of 59 (CI 0-6%) |
+
+The trade: the old rule false-flagged 2 of 53 short human answers here and caught 9 of 9 short AI answers. The new rule does neither. Only 9 short AI answers were available, so the old short-AI catch rate is poorly estimated. The old rule also gave 97/100 to a 75-word paragraph written by hand for testing, which is what prompted the change.
+
+The earlier long-text results (artem9k, HC3 and dmitva sets above) were not re-run under the new rule. Those texts are 180+ words (a 20-row check of artem9k showed 302+ words each), so the new band should not change them. That is expected, not re-measured.
 
 ## How to avoid false AI detection flags
 
