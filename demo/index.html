@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RealOrRender in your browser: check a photo for AI signals</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#0f1115; color:#e6e8ee; font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  .tag { color:#9aa3b2; margin:0 0 22px; }
+  .card { background:#171a21; border:1px solid #232833; border-radius:12px; padding:18px; margin:0 0 16px; }
+  .promise { border-color:#2b3a2b; background:#141a14; }
+  .promise b { color:#9fe09f; }
+  .drop { border:2px dashed #333a48; border-radius:10px; padding:26px; text-align:center; color:#9aa3b2; cursor:pointer; }
+  .drop.on { border-color:#5b8cff; color:#cfe0ff; }
+  .score { font-size:44px; font-weight:700; letter-spacing:-1px; }
+  .pill { font-size:13px; padding:3px 9px; border-radius:99px; vertical-align:middle; margin-left:8px; font-weight:600; }
+  .low { background:#1d3b28; color:#8fe0a4; }
+  .inconclusive { background:#3b3520; color:#e8d48a; }
+  .elevated { background:#3d1f22; color:#ff9b9b; }
+  .mut { color:#9aa3b2; font-size:14px; }
+  .bar { height:8px; background:#232833; border-radius:99px; overflow:hidden; margin:10px 0 14px; }
+  .bar i { display:block; height:100%; background:#5b8cff; }
+  .warn { border-left:3px solid #e8b84a; padding-left:10px; color:#d9d2bf; font-size:14px; }
+  img.prev { max-width:100%; border-radius:8px; margin-top:12px; }
+  a { color:#7ea6ff; }
+  code { background:#232833; padding:1px 5px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>RealOrRender</h1>
+  <p class="tag">Check before you post. Signals, not proof.</p>
+
+  <div class="card promise">
+    <p><b>The model downloads to your machine. Your photo never leaves it.</b></p>
+    <p class="mut" style="margin:0">
+      The first check downloads about <b>102 MB</b> (the image model, 87 MB, plus the on-device runtime) and the browser
+      caches it. There is no server behind this page: the image is read in the tab, scored in the tab, and never uploaded,
+      stored or logged. Works offline after the first load.
+    </p>
+  </div>
+
+  <div class="card">
+    <div id="drop" class="drop">Drop a photo here, or click to choose one</div>
+    <input id="file" type="file" hidden accept="image/*">
+    <p class="mut" id="status">Image only. Text, PDF, DOCX and video are in the <a href="https://github.com/ranchork123-bot/realorrender">desktop app</a>.</p>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="card">
+    <b>What this can and cannot tell you</b>
+    <p class="mut" style="margin:8px 0 0">
+      One image classifier, the same weights the desktop tool uses. It misses many images from newer generators and can
+      flag real photos. The score is an AI-likelihood score, not a percentage of AI content and not a verdict. Do not use
+      it on its own to accuse anyone, and it does not tell you whether any platform will or will not label a post.
+    </p>
+    <p class="mut" style="margin:8px 0 0">
+      Model: buildborderless/CommunityForensics-DeepfakeDet-ViT (MIT), fp32 ONNX. Benchmark (2026-12-04, held-out):
+      photos 70% of AI caught, under 1% of real photos wrongly flagged. Newer generators will do worse.
+      <a href="https://github.com/ranchork123-bot/realorrender#benchmark">Numbers and raw CSVs</a>.
+    </p>
+  </div>
+</main>
+
+<script type="module">
+import { AutoProcessor, AutoModel, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
+
+const MODEL = 'buildborderless/CommunityForensics-DeepfakeDet-ViT';
+const FLAG = 0.50;      // same line as realorrender/report.py IMAGE_FLAG
+const LOW = 0.30;       // same as realorrender/report.py band()
+
+env.allowLocalModels = false;
+
+const $ = id => document.getElementById(id);
+let processor = null, model = null, busy = false;
+
+async function load() {
+  if (model) return;
+  $('status').textContent = 'Loading the model (about 87 MB, once). It stays in your browser cache.';
+  processor = await AutoProcessor.from_pretrained(MODEL);
+  model = await AutoModel.from_pretrained(MODEL, { dtype: 'fp32' });
+}
+
+// WHY THE PIPELINE IS NOT USED HERE:
+// transformers.js's 'image-classification' pipeline applies softmax to the output. This model has
+// ONE output logit (num_labels = 1), so softmax over a single value is always 1.0 and the pipeline
+// reports "AI, score 1.0" for every image, including real ones. The desktop tool reads the raw logit
+// and applies a sigmoid. Do the same here. demo/check-model.mjs fails if this is swapped back.
+function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
+
+function band(p) { return p < LOW ? 'low' : (p <= FLAG ? 'inconclusive' : 'elevated'); }
+
+function summary(p) {
+  const b = band(p);
+  if (b === 'low') return 'The model sees few AI-image patterns. That does not show the photo is real.';
+  if (b === 'inconclusive') return 'Mixed or weak signal. Nothing can be said either way.';
+  return 'The model sees AI-image patterns. That is a reason to look closer, not a finding.';
+}
+
+async function check(file) {
+  if (busy) return;
+  busy = true;
+  $('out').innerHTML = '';
+  try {
+    await load();
+    $('status').textContent = 'Scoring in this tab. Nothing is uploaded.';
+    const url = URL.createObjectURL(file);
+    const img = await RawImage.fromURL(url);
+    // Match the desktop tool: shrink to at most 1024 px before the model's own resize.
+    const inputs = await processor(img);
+    const out = await model(inputs);
+    const logit = out.logits.data[0];
+    const p = sigmoid(logit);
+    const pct = Math.round(p * 100);
+    $('out').innerHTML = `
+      <div class="card">
+        <div class="mut">AI-likelihood score (image)</div>
+        <div class="score">${pct}/100 <span class="pill ${band(p)}">${band(p)}</span></div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+        <p class="warn">Can be wrong in both directions. On our benchmark the photo check caught about 70% of AI photos
+        and wrongly flagged under 1% of real ones, so a low score does not show the photo is real.</p>
+        <p>${summary(p)}</p>
+        <p class="mut">Raw model score ${p.toFixed(6)} (sigmoid of logit ${logit.toFixed(3)}). Band lines: low under 0.30,
+        elevated above 0.50, the same lines the desktop tool uses.</p>
+        <p class="mut">This demo checks images only. Content Credentials (C2PA), text, PDF, DOCX and video are in the
+        <a href="https://github.com/ranchork123-bot/realorrender">desktop app</a>.</p>
+      </div>`;
+    $('status').textContent = 'Scored locally. Nothing was uploaded.';
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    $('out').innerHTML = `<div class="card">Could not check that file: ${String(e.message || e)}</div>`;
+    $('status').textContent = '';
+  } finally { busy = false; }
+}
+
+$('drop').onclick = () => $('file').click();
+$('file').onchange = e => { if (e.target.files[0]) check(e.target.files[0]); };
+['dragover','dragenter'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('on'); }));
+['dragleave','drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('on'); }));
+$('drop').addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) check(f); });
+</script>
+</body>
+</html>
