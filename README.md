@@ -6,6 +6,8 @@ Built for people who have to decide whether to trust a file: editors and fact-ch
 
 [![CI](https://github.com/ranchork123-bot/realorrender/actions/workflows/ci.yml/badge.svg)](https://github.com/ranchork123-bot/realorrender/actions/workflows/ci.yml) v0.1, first published 2026-12-04. Python 3.10+. MIT.
 
+**Try it in your browser, nothing to install:** [check a photo at ranchork123-bot.github.io/realorrender](https://ranchork123-bot.github.io/realorrender/). The model downloads to your machine (about 102 MB, once); the image never leaves it.
+
 ![RealOrRender demo: a real run on C2PA test files and an AI face with stripped metadata](docs/img/demo.gif)
 
 Real terminal output. `C.jpg` and `CA.jpg` are public C2PA test fixtures; the third file is an AI-made face with its metadata stripped, and the model misses it. That miss is why the [benchmark](#benchmark) is public.
