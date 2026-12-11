@@ -35,6 +35,14 @@
   .sub { background:#5b8cff; color:#0b1020; font-weight:600; text-decoration:none; padding:10px 16px;
          border-radius:8px; white-space:nowrap; }
   .sub:hover { background:#7ea6ff; }
+  .prog { margin:10px 0 0; }
+  .progbar { height:10px; background:#232833; border-radius:99px; overflow:hidden; }
+  .progbar i { display:block; height:100%; width:0%; background:#5b8cff; transition:width .2s linear; }
+  .progtext { margin:6px 0 0; font-variant-numeric:tabular-nums; }
+  .err { border-color:#4a2626; background:#1d1414; }
+  .err h3 { margin:0 0 6px; color:#ff9b9b; font-size:16px; }
+  .err p { margin:6px 0 0; }
+  .work { border-color:#2b3550; background:#151a24; }
 </style>
 </head>
 <body>
@@ -68,6 +76,10 @@
     <div id="drop" class="drop">Drop a photo here, or click to choose one</div>
     <input id="file" type="file" hidden accept="image/*">
     <p class="mut" id="status">Image only. Text, PDF, DOCX and video are in the <a href="https://github.com/ranchork123-bot/realorrender">desktop app</a>.</p>
+    <div class="prog" id="prog" hidden>
+      <div class="progbar"><i id="progbar"></i></div>
+      <p class="progtext mut" id="progtext"></p>
+    </div>
   </div>
 
   <div id="out"></div>
@@ -90,6 +102,11 @@
 <script type="module">
 import { AutoProcessor, AutoModel, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
 
+const MODEL = 'buildborderless/CommunityForensics-DeepfakeDet-ViT';
+const FLAG = 0.50;      // same line as realorrender/report.py IMAGE_FLAG
+const LOW = 0.30;       // same as realorrender/report.py band()
+const MODEL_MB = 87;    // what the visitor actually downloads for the weights
+
 // The newsletter strip links to the beehiiv subscribe page instead of embedding beehiiv's form.
 // The embed was built and tested first (form d5e2c226-8fed-45c7-96b7-bc92ca10565d, the same one on
 // engagehubtique.com/start): it renders, but every submit we could drive returned 403 from
@@ -97,21 +114,18 @@ import { AutoProcessor, AutoModel, RawImage, env } from 'https://cdn.jsdelivr.ne
 // confirmation email arrived. A form that looks like it collects and does not is worse than a link,
 // so the link stays until a human has confirmed one real signup through the embed.
 
-const MODEL = 'buildborderless/CommunityForensics-DeepfakeDet-ViT';
-const FLAG = 0.50;      // same line as realorrender/report.py IMAGE_FLAG
-const LOW = 0.30;       // same as realorrender/report.py band()
-
 env.allowLocalModels = false;
 
 const $ = id => document.getElementById(id);
 let processor = null, model = null, busy = false;
 
-async function load() {
-  if (model) return;
-  $('status').textContent = 'Loading the model (about 87 MB, once). It stays in your browser cache.';
-  processor = await AutoProcessor.from_pretrained(MODEL);
-  model = await AutoModel.from_pretrained(MODEL, { dtype: 'fp32' });
+function setProgress(pct, text) {
+  $('prog').hidden = false;
+  $('progbar').style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+  $('progtext').textContent = text;
 }
+
+function clearProgress() { $('prog').hidden = true; $('progbar').style.width = '0%'; $('progtext').textContent = ''; }
 
 // WHY THE PIPELINE IS NOT USED HERE:
 // transformers.js's 'image-classification' pipeline applies softmax to the output. This model has
@@ -129,21 +143,109 @@ function summary(p) {
   return 'The model sees AI-image patterns. That is a reason to look closer, not a finding.';
 }
 
+function workingCard(name) {
+  $('out').innerHTML = `<div class="card work">
+    <div class="mut">Checking</div>
+    <div class="score" id="workline">Starting</div>
+    <p class="mut" id="worksub">Nothing has been uploaded. Everything below happens in this tab.</p>
+    <p class="mut">File: ${name.replace(/[<>&"]/g, '')}</p></div>`;
+}
+
+function showError(title, body, tryThis) {
+  clearProgress();
+  $('out').innerHTML = `<div class="card err">
+    <h3>${title}</h3>
+    <p>${body}</p>
+    ${tryThis ? `<p class="mut">${tryThis}</p>` : ''}
+    <p class="mut">Nothing was uploaded. Your file never left this machine.</p></div>`;
+  $('status').textContent = 'That one did not work. The reason is above.';
+}
+
+function readableError(e) {
+  const msg = String((e && e.message) || e || '');
+  if (!window.WebAssembly) {
+    return ['This browser cannot run the model', 'It has no WebAssembly support, which the checker needs.', 'Try a current Chrome, Edge, Firefox or Safari.'];
+  }
+  if (/out of memory|allocation|Array buffer allocation|RuntimeError: memory/i.test(msg)) {
+    return ['Ran out of memory', 'The tab could not hold the model. This usually means the phone or computer is low on free memory.', 'Close some other tabs and try again, or use the desktop app.'];
+  }
+  if (/Failed to fetch|NetworkError|Load failed|fetch|network|ERR_/i.test(msg)) {
+    return ['Could not download the model', 'The ' + MODEL_MB + ' MB of weights did not arrive. That is a network problem on this page, not a problem with your photo.', 'Check your connection and try again.'];
+  }
+  if (/could not be decoded|decode|Invalid image|unsupported|image/i.test(msg)) {
+    return ['This browser could not open that photo', 'It may be a format the browser cannot decode. iPhone photos are often HEIC, which most browsers other than Safari cannot open.', 'Export the photo as JPEG or PNG and drop that.'];
+  }
+  return ['That did not work', 'The checker stopped with an error it does not recognise.', 'Reload the page and try again, or open an issue with what you dropped.'];
+}
+
+async function load(onProgress) {
+  if (model) return;
+  if (!window.WebAssembly) throw new Error('no WebAssembly');
+  processor = await AutoProcessor.from_pretrained(MODEL);
+  let loaded = 0, total = 0;
+  model = await AutoModel.from_pretrained(MODEL, {
+    dtype: 'fp32',
+    progress_callback: (p) => {
+      if (p && p.status === 'progress' && p.total) {
+        loaded = p.loaded; total = p.total;
+        const mb = (loaded / 1e6).toFixed(1), all = (total / 1e6).toFixed(1);
+        const pct = 100 * loaded / total;
+        onProgress(pct, `Downloading the model: ${mb} of ${all} MB (${pct.toFixed(0)}%)`);
+      } else if (p && p.status === 'done' && p.total) {
+        onProgress(100, `Model downloaded (${(p.total / 1e6).toFixed(1)} MB). Scoring your photo.`);
+      }
+    }
+  });
+}
+
 async function check(file) {
   if (busy) return;
   busy = true;
   $('out').innerHTML = '';
+  clearProgress();
+
+  // Instant feedback, before anything slow happens.
+  workingCard(file.name);
+  $('workline').textContent = 'Reading the file';
+  $('status').textContent = 'Working in this tab. Nothing is uploaded.';
+
   try {
-    await load();
-    $('status').textContent = 'Scoring in this tab. Nothing is uploaded.';
+    if (!file.type.startsWith('image/')) {
+      showError('That is not an image', 'This demo checks photos only, and that file is ' + (file.type || 'an unknown type') + '.',
+                'Drop a JPG, PNG, WebP or GIF. Text, PDF, DOCX and video are in the desktop app.');
+      return;
+    }
+
+    const started = Date.now();
+    const tick = setInterval(() => {
+      const el = document.getElementById('workline');
+      if (el && el.textContent === 'Starting') el.textContent = 'Starting the model';
+    }, 250);
+
+    try {
+      await load((pct, text) => {
+        setProgress(pct, text);
+        const wl = document.getElementById('workline'), ws = document.getElementById('worksub');
+        if (wl) wl.textContent = pct < 100 ? Math.round(pct) + '%' : 'Model ready';
+        if (ws) ws.textContent = text + ' This happens once; the browser caches it.';
+      });
+    } finally { clearInterval(tick); }
+
+    setProgress(100, 'Model ready. Scoring your photo in this tab.');
+    const wl = document.getElementById('workline');
+    if (wl) wl.textContent = 'Scoring';
+
     const url = URL.createObjectURL(file);
-    const img = await RawImage.fromURL(url);
-    // Match the desktop tool: shrink to at most 1024 px before the model's own resize.
+    let img;
+    try { img = await RawImage.fromURL(url); }
+    catch (e) { URL.revokeObjectURL(url); throw new Error('image could not be decoded: ' + e.message); }
+
     const inputs = await processor(img);
     const out = await model(inputs);
     const logit = out.logits.data[0];
     const p = sigmoid(logit);
     const pct = Math.round(p * 100);
+    clearProgress();
     $('out').innerHTML = `
       <div class="card">
         <div class="mut">AI-likelihood score (image)</div>
@@ -157,11 +259,11 @@ async function check(file) {
         <p class="mut">This demo checks images only. Content Credentials (C2PA), text, PDF, DOCX and video are in the
         <a href="https://github.com/ranchork123-bot/realorrender">desktop app</a>.</p>
       </div>`;
-    $('status').textContent = 'Scored locally. Nothing was uploaded.';
+    $('status').textContent = 'Scored locally in ' + ((Date.now() - started) / 1000).toFixed(1) + ' s. Nothing was uploaded.';
     URL.revokeObjectURL(url);
   } catch (e) {
-    $('out').innerHTML = `<div class="card">Could not check that file: ${String(e.message || e)}</div>`;
-    $('status').textContent = '';
+    const [title, body, tryThis] = readableError(e);
+    showError(title, body, tryThis);
   } finally { busy = false; }
 }
 
