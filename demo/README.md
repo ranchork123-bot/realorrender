@@ -14,14 +14,17 @@ python3 -m http.server 8123      # then open http://127.0.0.1:8123/demo/index.ht
 
 ## What a visitor downloads
 
+Measured in a browser with an empty cache on 2026-12-11 (transferred bytes, after compression):
+
 | Piece | Weight |
 |---|---|
-| Image model, fp32 ONNX (`onnx/model.onnx` from the model's own repo) | 87.4 MB |
-| onnxruntime-web wasm (SIMD build the browser picks) | ~14 MB |
-| transformers.js | ~1 MB |
-| **Total, first load** | **~102 MB**, cached after that |
+| Image model, fp32 ONNX (`onnx/model.onnx` from the model's own repo) | 87.5 MB |
+| onnxruntime-web wasm (the build the browser actually picks) | 3.0 MB |
+| transformers.js | 0.2 MB |
+| This page itself | 3.7 KB |
+| **Total, first load** | **90.7 MB**, cached after that |
 
-The int8 weights would cut this to ~37 MB (22 MB model), and the q4 weights to ~31 MB. Both are rejected below.
+The int8 weights would cut this to roughly 25 MB (22 MB model) and the q4 weights to roughly 19 MB, both estimates. Both are rejected below.
 
 ## Parity with the desktop tool: measured, not assumed
 
