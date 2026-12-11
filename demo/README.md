@@ -1,4 +1,6 @@
-# RealOrRender in the browser (demo, unpublished)
+# RealOrRender in the browser
+
+Live at **https://ranchork123-bot.github.io/realorrender/** (published from `demo/` only, by `.github/workflows/pages.yml`).
 
 A single static page that scores a photo for AI-image signals **entirely in the visitor's tab**. The model is
 downloaded to their machine and cached; the image is never uploaded, stored or logged. No server, no account, no build
