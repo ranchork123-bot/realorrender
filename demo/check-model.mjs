@@ -13,7 +13,7 @@ const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!
 ok(!/pipeline\s*\(\s*['"]image-classification/.test(html),
    'demo does not use the image-classification pipeline (it softmaxes a single-logit model to 1.0)');
 ok(/function sigmoid/.test(html), 'demo applies sigmoid to the raw logit');
-ok(/dtype:\s*'fp32'/.test(html), "demo loads fp32 weights (int8 flips verdicts near the boundary, see README)");
+ok(/DTYPE = IS_MOBILE \? 'uint8' : 'fp32'/.test(html), 'desktop loads fp32, phones load uint8 (see README parity table)');
 
 // 2. The band lines must stay identical to realorrender/report.py.
 const LOW = 0.30, FLAG = 0.50;
@@ -22,7 +22,10 @@ ok(new RegExp(`const LOW = ${LOW.toFixed(2)}`).test(html), 'low line matches rep
 
 // 3. The promise the page makes before the visitor drops a file.
 ok(/never leaves it/.test(html), 'page states the file never leaves the machine');
-ok(/90 MB/.test(html), 'page states the measured download size');
+ok(/90 MB/.test(html), 'page states the measured download size for a computer');
+ok(/26 MB/.test(html), 'page states the smaller phone download');
+ok(/IS_MOBILE/.test(html) && /'uint8'/.test(html), 'phones get the uint8 model (int8 cannot run in the browser)');
+ok(/Try again/.test(html), 'failure state offers a retry');
 
 // 3b. The newsletter strip: a real link to the verified subscribe page, a disclosure, and no fake form.
 ok(/engagehubtique\.beehiiv\.com\/subscribe/.test(html), 'newsletter strip links to the verified beehiiv subscribe page');
