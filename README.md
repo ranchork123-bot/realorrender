@@ -45,12 +45,14 @@ Screenshots from the local app. All three are real runs, and the middle one is a
 |---|---|---|
 | ![App home](docs/img/app-home.png) | ![Image result: an AI face with its metadata stripped, scored 0 out of 100](docs/img/app-image-result.png) | ![Text result: an AI-written sample, scored 100 out of 100](docs/img/app-text-result.png) |
 
+The text screenshot was captured on 2026-12-04, before the short-text rule below. A text under 120 words now shows "not enough text to tell" instead of a score.
+
 ## What it can and cannot detect
 
 | Type | What we do | What it cannot tell you |
 |---|---|---|
 | Image | Reads C2PA Content Credentials, then runs one image classifier | Misses many images from newer generators (see [sanity check](docs/SANITY-CHECK.md)). Can flag real photos. Metadata is lost when an image is re-saved, screenshotted or uploaded to most sites. |
-| Text | Splits into chunks, runs one text classifier, averages | Unreliable under about 120 words, on edited or paraphrased text, and on non-native English. Can flag human writing. Needs 50+ words. |
+| Text | Splits into chunks, runs one text classifier, averages | Unreliable on edited or paraphrased text and on non-native English. Can flag human writing. Under 120 words it gives no verdict, only "not enough text to tell"; under 50 words it does not score at all. |
 | PDF | Extracts the text layer, runs the text check, reads C2PA | Scans have no text layer. Images inside the PDF are not checked. |
 | DOCX | Extracts paragraph text, runs the text check | Embedded images and tracked changes are not checked. |
 | Video (**experimental**) | Samples 8 frames, runs the image classifier per frame, averages | No motion, audio or lip-sync analysis. Weak hint only. |
@@ -154,7 +156,7 @@ Run date 2026-12-10, [Hello-SimpleAI/HC3](https://huggingface.co/datasets/Hello-
 
 The trade: the old rule false-flagged 2 of 53 short human answers here and caught 9 of 9 short AI answers. The new rule does neither. Only 9 short AI answers were available, so the old short-AI catch rate is poorly estimated. The old rule also gave 97/100 to a 75-word paragraph written by hand for testing, which is what prompted the change.
 
-The earlier long-text results (artem9k, HC3 and dmitva sets above) were not re-run under the new rule. Those texts are 180+ words (a 20-row check of artem9k showed 302+ words each), so the new band should not change them. That is expected, not re-measured.
+The earlier results above were not re-run under the new rule, and they are not uniformly unaffected. A 20-row check of artem9k found every text over 300 words, so those rows should stand. dmitva does not: across its first 500 rows, 10% of the AI texts (first 350 words, the same method as that run) are under 120 words, shortest 67, so part of its 150-of-150 row would read "not enough text to tell" today. Its human texts go down to 48 words. Treat every number above this section as measured under the old rule.
 
 ## How to avoid false AI detection flags
 
