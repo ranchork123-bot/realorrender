@@ -27,12 +27,33 @@
   img.prev { max-width:100%; border-radius:8px; margin-top:12px; }
   a { color:#7ea6ff; }
   code { background:#232833; padding:1px 5px; border-radius:4px; font-size:13px; }
+  .strip { padding:14px 18px; margin:0 0 16px; }
+  .strip .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .strip .lead { flex:1 1 240px; min-width:220px; }
+  .strip .lead b { display:block; margin-bottom:2px; }
+  .fine { font-size:12px; color:#8b93a1; margin:8px 0 0; }
+  .sub { background:#5b8cff; color:#0b1020; font-weight:600; text-decoration:none; padding:10px 16px;
+         border-radius:8px; white-space:nowrap; }
+  .sub:hover { background:#7ea6ff; }
 </style>
 </head>
 <body>
 <main>
   <h1>RealOrRender</h1>
   <p class="tag">Check before you post. Signals, not proof.</p>
+
+  <div class="card strip" aria-label="Newsletter signup">
+    <div class="row">
+      <div class="lead">
+        <b>Want the updates?</b>
+        <span class="mut">Occasional email when there is something worth sending.</span>
+      </div>
+      <a class="sub" href="https://engagehubtique.beehiiv.com/subscribe" target="_blank" rel="noopener">Subscribe to the newsletter</a>
+    </div>
+    <p class="fine">That button opens our newsletter on beehiiv, our email provider. You enter your address there and they
+    handle the confirmation and the unsubscribe link. It is separate from the photo check: your photo never leaves your
+    machine, and your email goes to them, not to the checker.</p>
+  </div>
 
   <div class="card promise">
     <p><b>The model downloads to your machine. Your photo never leaves it.</b></p>
@@ -68,6 +89,13 @@
 
 <script type="module">
 import { AutoProcessor, AutoModel, RawImage, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
+
+// The newsletter strip links to the beehiiv subscribe page instead of embedding beehiiv's form.
+// The embed was built and tested first (form d5e2c226-8fed-45c7-96b7-bc92ca10565d, the same one on
+// engagehubtique.com/start): it renders, but every submit we could drive returned 403 from
+// subscribe-forms.beehiiv.com/api/submit, including on the live Engage Hubtique page, and no
+// confirmation email arrived. A form that looks like it collects and does not is worse than a link,
+// so the link stays until a human has confirmed one real signup through the embed.
 
 const MODEL = 'buildborderless/CommunityForensics-DeepfakeDet-ViT';
 const FLAG = 0.50;      // same line as realorrender/report.py IMAGE_FLAG

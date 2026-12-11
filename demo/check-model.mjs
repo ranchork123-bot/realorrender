@@ -22,7 +22,20 @@ ok(new RegExp(`const LOW = ${LOW.toFixed(2)}`).test(html), 'low line matches rep
 
 // 3. The promise the page makes before the visitor drops a file.
 ok(/never leaves it/.test(html), 'page states the file never leaves the machine');
-ok(/102 MB/.test(html), 'page states the real download size');
+ok(/90 MB/.test(html), 'page states the measured download size');
+
+// 3b. The newsletter strip: a real link to the verified subscribe page, a disclosure, and no fake form.
+ok(/engagehubtique\.beehiiv\.com\/subscribe/.test(html), 'newsletter strip links to the verified beehiiv subscribe page');
+ok(/newsletter provider|our email provider/.test(html), 'newsletter strip says the email goes to the provider');
+ok(!/v3\/loader\.js|data-beehiiv-form/.test(html), 'no beehiiv embed form on the page (its submits returned 403, see comment)');
+ok(!/<input[^>]*type=["']?email/i.test(html), 'page has no email input of its own, so nothing pretends to collect locally');
+{
+  const strip = html.indexOf('class="card strip"');
+  const promise = html.indexOf('class="card promise"');
+  const drop = html.indexOf('id="drop"');
+  ok(strip > 0 && strip < promise && promise < drop, 'order is strip, then the photo promise, then the drop zone');
+  ok(/90 MB/.test(html), 'promise still states the measured 90 MB');
+}
 
 // 4. Optional: the model itself.
 if (process.argv.includes('--with-model')) {
